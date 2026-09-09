@@ -1,0 +1,11 @@
+# Virtual Environment
+project_env/
+venv/
+env/
+
+# Python Cache
+__pycache__/
+*.pyc
+
+# Environment Variables
+.env

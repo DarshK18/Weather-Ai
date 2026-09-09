@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Weather AI</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
+  <style>
+    body {
+      background: radial-gradient(circle at top right, #1e1b4b, #0f172a, #020617);
+    }
+    .glassmorphism {
+      background: rgba(15, 23, 42, 0.75);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .modal-glass {
+      background: rgba(15, 23, 42, 0.95);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+  </style>
+</head>
+<body class="min-h-screen text-slate-100 flex flex-col font-sans">
+
+  <!-- API Key Modal -->
+  <div id="apiModal" class="fixed inset-0 z-[100] hidden flex items-center justify-center bg-black/60 backdrop-blur-sm px-4">
+    <div class="modal-glass w-full max-w-md p-6 rounded-2xl shadow-2xl">
+      <div class="flex items-center gap-3 mb-4">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-500 to-cyan-400 flex items-center justify-center">
+          <i class="fa-solid fa-key text-white text-lg"></i>
+        </div>
+        <h2 class="text-xl font-bold">Welcome to Weather AI</h2>
+      </div>
+      <p class="text-sm text-slate-400 mb-6">Please provide your API keys to initialize the agent. These are stored locally in your browser and never saved on our servers.</p>
+      
+      <div class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Google Gemini API Key <span class="text-red-400">*</span></label>
+          <input type="password" id="geminiKeyInput" placeholder="AIzaSy..." class="w-full bg-slate-900/50 border border-slate-700 rounded-lg px-4 py-2.5 outline-none focus:border-indigo-500 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">WeatherStack API Key (Optional)</label>
+          <input type="password" id="weatherKeyInput" placeholder="Enter key for weather data" class="w-full bg-slate-900/50 border border-slate-700 rounded-lg px-4 py-2.5 outline-none focus:border-indigo-500 text-sm" />
+        </div>
+        <button onclick="saveApiKeys()" class="w-full mt-4 bg-indigo-600 hover:bg-indigo-500 text-white font-medium py-2.5 rounded-lg transition shadow-lg shadow-indigo-600/20">
+          Save & Launch Agent
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Navigation Header -->
+  <header class="glassmorphism sticky top-0 z-50 border-b border-slate-800/80 px-6 py-4 flex items-center justify-between">
+    <div class="flex items-center space-x-3">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-500 to-cyan-400 flex items-center justify-center shadow-lg shadow-indigo-500/20">
+        <i class="fa-solid fa-cloud-sun text-white text-lg"></i>
+      </div>
+      <div>
+        <h1 class="text-lg font-bold tracking-wide">Weather AI</h1>
+        <p class="text-xs text-slate-400 flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          BYOK Enabled
+        </p>
+      </div>
+    </div>
+    <button onclick="openApiModal()" class="flex items-center gap-2 text-xs text-slate-400 bg-slate-800/60 hover:bg-slate-700/60 px-3 py-1.5 rounded-full border border-slate-700/50 transition cursor-pointer">
+      <i class="fa-solid fa-gear text-indigo-400"></i>
+      <span class="hidden sm:inline">Configure API Keys</span>
+    </button>
+  </header>
+
+  <!-- Main Container -->
+  <main class="flex-1 max-w-4xl w-full mx-auto p-4 sm:p-6 flex flex-col justify-between">
+    <!-- Messages Scroll Area -->
+    <div id="chatHistory" class="space-y-4 overflow-y-auto mb-4 flex-1 pr-1 max-h-[68vh]">
+      <div class="flex items-start gap-3">
+        <div class="w-8 h-8 rounded-lg bg-indigo-600/30 border border-indigo-500/30 flex items-center justify-center text-indigo-400 shrink-0 mt-1">
+          <i class="fa-solid fa-robot text-sm"></i>
+        </div>
+        <div class="glassmorphism p-4 rounded-2xl max-w-2xl text-slate-200 text-sm leading-relaxed">
+          Hi I'm Weather AI specially design for asking the wether and daily questions
+        </div>
+      </div>
+    </div>
+
+    <!-- Suggested Quick Prompts -->
+    <div class="mb-3 flex flex-wrap gap-2 text-xs">
+      <button onclick="setQuery(this.innerText)" class="px-3 py-1.5 rounded-lg bg-slate-800/70 border border-slate-700/50 hover:border-indigo-500 hover:text-indigo-300 transition">
+        Find the capital of Madhya Pradesh, then find its current weather condition
+      </button>
+    </div>
+
+    <!-- User Input Box -->
+    <div class="glassmorphism rounded-2xl p-2 flex items-center gap-2 border border-slate-700/60 shadow-xl focus-within:border-indigo-500 transition">
+      <input
+        type="text"
+        id="userInput"
+        placeholder="Type a research or weather task..."
+        class="bg-transparent flex-1 px-4 py-3 outline-none text-sm text-slate-100 placeholder-slate-500"
+        onkeydown="if(event.key === 'Enter') handleSend();"
+      />
+      <button
+        id="sendBtn"
+        onclick="handleSend()"
+        class="bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white font-medium px-5 py-3 rounded-xl transition flex items-center gap-2 text-sm shadow-lg shadow-indigo-600/30"
+      >
+        <span>Run</span>
+        <i class="fa-solid fa-paper-plane text-xs"></i>
+      </button>
+    </div>
+  </main>
+
+  <script>
+    // --- API Key Management ---
+    document.addEventListener("DOMContentLoaded", () => {
+      const geminiKey = localStorage.getItem("gemini_key");
+      if (!geminiKey) {
+        openApiModal();
+      }
+    });
+
+    function openApiModal() {
+      document.getElementById("apiModal").classList.remove("hidden");
+      document.getElementById("geminiKeyInput").value = localStorage.getItem("gemini_key") || "";
+      document.getElementById("weatherKeyInput").value = localStorage.getItem("weather_key") || "";
+    }
+
+    function saveApiKeys() {
+      const gemini = document.getElementById("geminiKeyInput").value.trim();
+      const weather = document.getElementById("weatherKeyInput").value.trim();
+      
+      if (!gemini) {
+        alert("A Gemini API key is required to proceed.");
+        return;
+      }
+      
+      localStorage.setItem("gemini_key", gemini);
+      localStorage.setItem("weather_key", weather);
+      document.getElementById("apiModal").classList.add("hidden");
+    }
+
+    // --- Chat Logic ---
+    function setQuery(text) {
+      document.getElementById("userInput").value = text;
+    }
+
+    async function handleSend() {
+      const input = document.getElementById("userInput");
+      const sendBtn = document.getElementById("sendBtn");
+      const chatHistory = document.getElementById("chatHistory");
+      const query = input.value.trim();
+
+      const geminiKey = localStorage.getItem("gemini_key");
+      const weatherKey = localStorage.getItem("weather_key");
+
+      if (!query) return;
+      if (!geminiKey) {
+        openApiModal();
+        return;
+      }
+
+      const userBubble = document.createElement("div");
+      userBubble.className = "flex items-start justify-end gap-3";
+      userBubble.innerHTML = `
+        <div class="bg-indigo-600/90 text-white p-4 rounded-2xl max-w-xl text-sm leading-relaxed shadow-md">
+          ${query}
+        </div>
+      `;
+      chatHistory.appendChild(userBubble);
+      input.value = "";
+      sendBtn.disabled = true;
+      sendBtn.classList.add("opacity-50", "cursor-not-allowed");
+
+      const loadingBubble = document.createElement("div");
+      loadingBubble.id = "activeLoader";
+      loadingBubble.className = "flex items-start gap-3";
+      loadingBubble.innerHTML = `
+        <div class="w-8 h-8 rounded-lg bg-indigo-600/30 border border-indigo-500/30 flex items-center justify-center text-indigo-400 shrink-0 mt-1">
+          <i class="fa-solid fa-robot text-sm"></i>
+        </div>
+        <div class="glassmorphism p-4 rounded-2xl max-w-2xl text-slate-400 text-sm flex items-center gap-3">
+          <i class="fa-solid fa-circle-notch fa-spin text-indigo-400"></i>
+          <span>Agent executing tools (Search & Weather)...</span>
+        </div>
+      `;
+      chatHistory.appendChild(loadingBubble);
+      chatHistory.scrollTop = chatHistory.scrollHeight;
+
+      try {
+        const response = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ 
+            query: query,
+            gemini_key: geminiKey,
+            weather_key: weatherKey
+          }),
+        });
+        const data = await response.json();
+
+        loadingBubble.remove();
+
+        const agentBubble = document.createElement("div");
+        agentBubble.className = "flex items-start gap-3";
+
+        if (data.status === "success") {
+          agentBubble.innerHTML = `
+            <div class="w-8 h-8 rounded-lg bg-indigo-600/30 border border-indigo-500/30 flex items-center justify-center text-indigo-400 shrink-0 mt-1">
+              <i class="fa-solid fa-robot text-sm"></i>
+            </div>
+            <div class="glassmorphism p-4 rounded-2xl max-w-2xl text-slate-100 text-sm leading-relaxed shadow">
+              ${data.output}
+            </div>
+          `;
+        } else {
+          agentBubble.innerHTML = `
+            <div class="w-8 h-8 rounded-lg bg-red-600/30 border border-red-500/30 flex items-center justify-center text-red-400 shrink-0 mt-1">
+              <i class="fa-solid fa-triangle-exclamation text-sm"></i>
+            </div>
+            <div class="glassmorphism p-4 rounded-2xl max-w-2xl text-red-300 text-sm leading-relaxed border border-red-500/30">
+              Error: ${data.message}
+            </div>
+          `;
+        }
+        chatHistory.appendChild(agentBubble);
+      } catch (error) {
+        loadingBubble.remove();
+        const errBubble = document.createElement("div");
+        errBubble.className = "flex items-start gap-3";
+        errBubble.innerHTML = `
+          <div class="w-8 h-8 rounded-lg bg-red-600/30 border border-red-500/30 flex items-center justify-center text-red-400 shrink-0 mt-1">
+            <i class="fa-solid fa-triangle-exclamation text-sm"></i>
+          </div>
+          <div class="glassmorphism p-4 rounded-2xl max-w-2xl text-red-300 text-sm leading-relaxed border border-red-500/30">
+            Network failed: ${error.message}
+          </div>
+        `;
+        chatHistory.appendChild(errBubble);
+      } finally {
+        sendBtn.disabled = false;
+        sendBtn.classList.remove("opacity-50", "cursor-not-allowed");
+        chatHistory.scrollTop = chatHistory.scrollHeight;
+      }
+    }
+  </script>
+</body>
+</html>
