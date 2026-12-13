@@ -1,3 +1,4 @@
+[![Architecture diagram of darshk18/weather-ai](https://gitdiagram.com/darshk18/weather-ai/diagram.png)](https://gitdiagram.com/darshk18/weather-ai?utm_source=readme&utm_medium=picture)
 # 🌤️ Weather AI Agent
 
 An intelligent full-stack weather assistant powered by **LangChain**, **Google Gemini**, and **Flask**. The application uses a **ReAct (Reasoning + Acting) Agent** architecture to understand natural language queries, search the web when needed, and provide real-time weather information.
